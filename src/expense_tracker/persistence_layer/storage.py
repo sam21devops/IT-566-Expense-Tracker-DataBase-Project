@@ -1,4 +1,5 @@
-# persistence layer - handles data storage
+# persistence layer - trying to fix category linking
+
 import json
 from expense_tracker.infrastructure_layer.db_config import DatabaseConnection
 
@@ -27,49 +28,38 @@ class ExpenseDAO:
     
     def add_expense(self, amount, date, category_name, description=""):
         try:
-            cat_id = self._get_or_create_category(category_name)
-            if not cat_id:
-                return False
             cursor = self.db.connection.cursor()
-            query = "INSERT INTO expenses (amount, date, category_id, description) VALUES (%s, %s, %s, %s)"
-            cursor.execute(query, (float(amount), date, cat_id, description))
-            self.db.connection.commit()
-            cursor.close()
-            return True
-        except Exception as e:
-            print("DB insert error:", e)
-            return False
-    
-    def _get_or_create_category(self, name):
-        try:
-            cursor = self.db.connection.cursor()
-            cursor.execute("SELECT id FROM categories WHERE name = %s", (name,))
+            # first get or create category
+            cursor.execute("SELECT id FROM categories WHERE name = %s", (category_name,))
             result = cursor.fetchone()
             if result:
                 cat_id = result[0]
             else:
-                cursor.execute("INSERT INTO categories (name) VALUES (%s)", (name,))
-                self.db.connection.commit()
+                cursor.execute("INSERT INTO categories (name) VALUES (%s)", (category_name,))
                 cat_id = cursor.lastrowid
+            # now insert expense
+            cursor.execute(
+                "INSERT INTO expenses (amount, date, category_id, description) VALUES (%s, %s, %s, %s)",
+                (float(amount), date, cat_id, description)
+            )
+            self.db.connection.commit()
             cursor.close()
-            return cat_id
+            return True
         except Exception as e:
-            print("Category error:", e)
-            return None
+            print("DB error on add:", e)
+            return False
     
     def get_all_expenses(self):
         try:
             cursor = self.db.connection.cursor(dictionary=True)
-            query = """
-            SELECT e.id, e.amount, e.date, c.name as category, e.description
-            FROM expenses e
-            JOIN categories c ON e.category_id = c.id
-            ORDER BY e.date DESC
-            """
-            cursor.execute(query)
+            cursor.execute("""
+                SELECT e.id, e.amount, e.date, c.name as category, e.description
+                FROM expenses e
+                LEFT JOIN categories c ON e.category_id = c.id
+            """)
             rows = cursor.fetchall()
             cursor.close()
             return rows
         except Exception as e:
-            print("DB query error:", e)
+            print("DB error on get:", e)
             return []
