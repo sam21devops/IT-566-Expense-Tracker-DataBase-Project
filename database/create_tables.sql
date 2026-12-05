@@ -1,23 +1,16 @@
--- Create tables for expenses and categories
-USE `expense_tracker`;
+-- create tables for expense tracker
+-- categories first because expenses references it
 
-DROP TABLE IF EXISTS `expenses`;
-DROP TABLE IF EXISTS `categories`;
-
-CREATE TABLE `categories` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(50) NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `name` (`name`)
+CREATE TABLE IF NOT EXISTS categories (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
 );
 
-CREATE TABLE `expenses` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `amount` decimal(10,2) NOT NULL,
-  `date` varchar(10) NOT NULL,
-  `category_id` int(11) NOT NULL,
-  `description` varchar(255) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `category_id` (`category_id`),
-  CONSTRAINT `expenses_ibfk_1` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS expenses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    amount DECIMAL(10,2) NOT NULL,
+    date DATE NOT NULL,
+    category_id INT,
+    description TEXT,
+    FOREIGN KEY (category_id) REFERENCES categories(id)
 );
