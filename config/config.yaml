@@ -1,0 +1,9 @@
+# Database connection settings for MAMP MySQL
+# Edit these for your setup
+
+database:
+  host: "localhost"
+  port: 8889  # MAMP default for mac, 3306 for windows maybe
+  user: "root"
+  password: "root"
+  database: "expense_tracker"
